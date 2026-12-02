@@ -37,9 +37,9 @@ A reunião registrou os dois números sem conciliá-los, e **este ADR não resol
 
 ## Alternativas Consideradas
 
-1. **Retry indefinido com backoff.** Citada por Diego como algo que "algumas pessoas defendem" e descartada porque "traz o problema de evento ficar pendurado pra sempre se o cliente sumiu" ([09:15] Diego).
-2. **3 tentativas.** Proposta por Bruno ("Mais agressivo", [09:16] Bruno). Descartada: "3 é pouco. Se o cliente teve indisponibilidade de manhã, a gente retentaria três vezes em 30 minutos e mataria." ([09:16] Diego). Larissa: "Cinco fica bom." ([09:16] Larissa).
-3. **DLQ como status "failed" na própria outbox.** Opção levantada por Larissa ([09:17] Larissa). Preterida pela tabela separada, que deixa "mais limpa a leitura da outbox principal, e fica como evidence pra debug e reprocessamento" ([09:18] Diego; [09:18] Bruno: "Faz sentido.").
+1. ALT-1 — **Retry indefinido com backoff.** Citada por Diego como algo que "algumas pessoas defendem" e descartada porque "traz o problema de evento ficar pendurado pra sempre se o cliente sumiu" ([09:15] Diego).
+2. ALT-2 — **3 tentativas.** Proposta por Bruno ("Mais agressivo", [09:16] Bruno). Descartada: "3 é pouco. Se o cliente teve indisponibilidade de manhã, a gente retentaria três vezes em 30 minutos e mataria." ([09:16] Diego). Larissa: "Cinco fica bom." ([09:16] Larissa).
+3. ALT-3 — **DLQ como status "failed" na própria outbox.** Opção levantada por Larissa ([09:17] Larissa). Preterida pela tabela separada, que deixa "mais limpa a leitura da outbox principal, e fica como evidence pra debug e reprocessamento" ([09:18] Diego; [09:18] Bruno: "Faz sentido.").
 
 ## Consequências
 

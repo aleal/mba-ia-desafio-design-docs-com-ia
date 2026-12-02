@@ -26,10 +26,10 @@ No código, a única entry-point é `src/server.ts` (função `bootstrap()`, que
 
 ## Alternativas Consideradas
 
-1. **Trigger de banco / notificação reativa (estilo NOTIFY/LISTEN).** Proposta por Bruno para ser "mais reativo" ([09:09] Bruno). Descartada: o MySQL não tem listener nativo, e avisar o worker exigiria "improvisar algo tipo escrever em arquivo ou bater num endpoint, fica esquisito. Polling de 2 segundos atende o requisito de \"abaixo de 10 segundos\" tranquilo." ([09:09] Diego).
-2. **Worker dentro do processo da API.** Descartada porque um restart da API derrubaria o worker ([09:11] Diego).
-3. **Múltiplos workers em paralelo desde já.** Descartada para esta fase porque "perde a garantia" de ordem ([09:12] Diego). Particionar por `order_id` ou usar lock pessimista ficou como "problema do futuro, não agora" ([09:13] Diego).
-4. **Reusar no worker o mesmo PrismaClient da API.** Levantada como pergunta ([09:29] Diego) e respondida por Bruno: client separado, porque é outro processo Node ([09:30] Bruno).
+1. ALT-1 — **Trigger de banco / notificação reativa (estilo NOTIFY/LISTEN).** Proposta por Bruno para ser "mais reativo" ([09:09] Bruno). Descartada: o MySQL não tem listener nativo, e avisar o worker exigiria "improvisar algo tipo escrever em arquivo ou bater num endpoint, fica esquisito. Polling de 2 segundos atende o requisito de \"abaixo de 10 segundos\" tranquilo." ([09:09] Diego).
+2. ALT-2 — **Worker dentro do processo da API.** Descartada porque um restart da API derrubaria o worker ([09:11] Diego).
+3. ALT-3 — **Múltiplos workers em paralelo desde já.** Descartada para esta fase porque "perde a garantia" de ordem ([09:12] Diego). Particionar por `order_id` ou usar lock pessimista ficou como "problema do futuro, não agora" ([09:13] Diego).
+4. ALT-4 — **Reusar no worker o mesmo PrismaClient da API.** Levantada como pergunta ([09:29] Diego) e respondida por Bruno: client separado, porque é outro processo Node ([09:30] Bruno).
 
 ## Consequências
 

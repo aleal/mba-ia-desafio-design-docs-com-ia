@@ -27,8 +27,8 @@ Bruno abriu o bloco de estrutura afirmando que "a gente tem um padrão claro na 
 
 ## Alternativas Consideradas
 
-1. **Criar infraestrutura própria para o módulo** (hierarquia de erros, formato de resposta ou logger específicos de webhook). *Não discutida na reunião* como opção concreta. A frase "Não vamos botar nada novo" ([09:29] Bruno) afasta qualquer componente transversal novo sem comparar alternativas.
-2. **`customer_id` implícito do JWT.** Proposto por Marcos ([09:31] Marcos) e descartado porque "o JWT atual é do usuário operador, não do cliente" ([09:32] Bruno). Larissa: "Não vem do JWT." ([09:32] Larissa). Bate com o código: o `JwtPayload` de `auth.middleware.ts` só carrega `sub`, `email` e `role`.
+1. ALT-1 — **Criar infraestrutura própria para o módulo** (hierarquia de erros, formato de resposta ou logger específicos de webhook). *Não discutida na reunião* como opção concreta. A frase "Não vamos botar nada novo" ([09:29] Bruno) afasta qualquer componente transversal novo sem comparar alternativas.
+2. ALT-2 — **`customer_id` implícito do JWT.** Proposto por Marcos ([09:31] Marcos) e descartado porque "o JWT atual é do usuário operador, não do cliente" ([09:32] Bruno). Larissa: "Não vem do JWT." ([09:32] Larissa). Bate com o código: o `JwtPayload` de `auth.middleware.ts` só carrega `sub`, `email` e `role`.
 
 ## Consequências
 

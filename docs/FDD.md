@@ -706,17 +706,19 @@ A reunião não definiu como o ADMIN descobre o `:id` da dead letter, porque nã
 
 #### 6.2.8 Resumo
 
-| Método e path | Auth | Sucesso |
-|---|---|---|
-| `POST /api/v1/customers/:customerId/webhooks` | autenticado | 201 |
-| `GET /api/v1/customers/:customerId/webhooks` | autenticado | 200 |
-| `PATCH /api/v1/webhooks/:id` | autenticado | 200 |
-| `DELETE /api/v1/webhooks/:id` | autenticado | 204 |
-| `POST /api/v1/webhooks/:id/rotate-secret` | autenticado | 200 |
-| `GET /api/v1/webhooks/:id/deliveries` | autenticado | 200 |
-| `POST /api/v1/admin/webhooks/dead-letter/:id/replay` | ADMIN | 200 |
+| ID | Método e path | Auth | Sucesso |
+|---|---|---|---|
+| CONTRATO-01 | `POST /api/v1/customers/:customerId/webhooks` | autenticado | 201 |
+| CONTRATO-02 | `GET /api/v1/customers/:customerId/webhooks` | autenticado | 200 |
+| CONTRATO-03 | `PATCH /api/v1/webhooks/:id` | autenticado | 200 |
+| CONTRATO-04 | `DELETE /api/v1/webhooks/:id` | autenticado | 204 |
+| CONTRATO-05 | `POST /api/v1/webhooks/:id/rotate-secret` | autenticado | 200 |
+| CONTRATO-06 | `GET /api/v1/webhooks/:id/deliveries` | autenticado | 200 |
+| CONTRATO-07 | `POST /api/v1/admin/webhooks/dead-letter/:id/replay` | ADMIN | 200 |
 
 ### 6.3 Contrato de saída: o POST do worker no endpoint do cliente
+
+**CONTRATO-08**
 
 **Requisição**
 
@@ -795,16 +797,16 @@ O `X-Timestamp` **não** entra na assinatura, porque a decisão foi assinar "o c
 
 Todos os códigos do módulo usam o prefixo `WEBHOOK_` ([09:29] Larissa). As classes ficam em `src/shared/errors/http-errors.ts`, junto de `InsufficientStockError` e `InvalidStatusTransitionError`, que foram o padrão citado em [09:28] Bruno.
 
-| Código | HTTP | Classe base reutilizada | Quando ocorre | Mensagem |
-|---|---|---|---|---|
-| `WEBHOOK_NOT_FOUND` | 404 | `AppError` (ver nota 1) | `:id` de webhook inexistente (PATCH, DELETE, rotate-secret, deliveries) | `Webhook not found` |
-| `WEBHOOK_CUSTOMER_NOT_FOUND` | 404 | `AppError` (nota 1) | `:customerId` inexistente (criar, listar) | `Customer not found` |
-| `WEBHOOK_DEAD_LETTER_NOT_FOUND` | 404 | `AppError` (nota 1) | `:id` de dead letter inexistente | `Dead letter entry not found` |
-| `WEBHOOK_DEAD_LETTER_ALREADY_REPLAYED` | 409 | `ConflictError` | Replay repetido ou concorrente | `Dead letter entry was already replayed` |
-| `WEBHOOK_INACTIVE` | 409 | `ConflictError` | Replay de evento cujo webhook está `active = false` | `Webhook is inactive` |
-| `WEBHOOK_PAYLOAD_TOO_LARGE` | 422 | `UnprocessableEntityError` | Replay de snapshot acima de 64 KB | `Webhook payload exceeds 65536 bytes` |
-| `WEBHOOK_INVALID_URL` | — | — | **Não emitido nesta proposta** (nota 2) | — |
-| `WEBHOOK_SECRET_REQUIRED` | — | — | **Não adotado** (nota 3) | — |
+| ID | Código | HTTP | Classe base reutilizada | Quando ocorre | Mensagem |
+|---|---|---|---|---|---|
+| ERR-01 | `WEBHOOK_NOT_FOUND` | 404 | `AppError` (ver nota 1) | `:id` de webhook inexistente (PATCH, DELETE, rotate-secret, deliveries) | `Webhook not found` |
+| ERR-02 | `WEBHOOK_CUSTOMER_NOT_FOUND` | 404 | `AppError` (nota 1) | `:customerId` inexistente (criar, listar) | `Customer not found` |
+| ERR-03 | `WEBHOOK_DEAD_LETTER_NOT_FOUND` | 404 | `AppError` (nota 1) | `:id` de dead letter inexistente | `Dead letter entry not found` |
+| ERR-04 | `WEBHOOK_DEAD_LETTER_ALREADY_REPLAYED` | 409 | `ConflictError` | Replay repetido ou concorrente | `Dead letter entry was already replayed` |
+| ERR-05 | `WEBHOOK_INACTIVE` | 409 | `ConflictError` | Replay de evento cujo webhook está `active = false` | `Webhook is inactive` |
+| ERR-06 | `WEBHOOK_PAYLOAD_TOO_LARGE` | 422 | `UnprocessableEntityError` | Replay de snapshot acima de 64 KB | `Webhook payload exceeds 65536 bytes` |
+| ERR-07 | `WEBHOOK_INVALID_URL` | — | — | **Não emitido nesta proposta** (nota 2) | — |
+| ERR-08 | `WEBHOOK_SECRET_REQUIRED` | — | — | **Não adotado** (nota 3) | — |
 
 Erros que vêm do código existente e não levam prefixo: `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `INTERNAL_SERVER_ERROR` (500).
 
@@ -818,16 +820,16 @@ Erros que vêm do código existente e não levam prefixo: `VALIDATION_ERROR` (40
 
 Esses códigos ficam gravados em `webhook_deliveries.errorCode`, `webhook_outbox.lastError` e `webhook_dead_letter.failureCode`, e aparecem nos logs. Nunca viram resposta HTTP.
 
-| Código | Onde é gravado | Quando | Efeito |
-|---|---|---|---|
-| `WEBHOOK_DELIVERY_TIMEOUT` | delivery, outbox | Sem resposta em 10 s (`AbortSignal.timeout`, `TimeoutError`) | Retry (5.3) |
-| `WEBHOOK_DELIVERY_HTTP_ERROR` | delivery, outbox | Resposta não-2xx (`httpStatus` guardado) | Retry |
-| `WEBHOOK_DELIVERY_NETWORK_ERROR` | delivery, outbox | `fetch` rejeita (DNS, conexão, TLS) | Retry |
-| `WEBHOOK_MAX_ATTEMPTS_EXCEEDED` | dead letter (`failureCode`); `failureReason` traz o último erro | `nextRetryDelayMs` devolveu `null` | Outbox `FAILED` + DLQ |
-| `WEBHOOK_PAYLOAD_TOO_LARGE` | outbox, dead letter | Corpo > 64 KB | DLQ sem envio e sem retry |
-| `WEBHOOK_INACTIVE` | outbox, dead letter | Webhook desativado com evento pendente | DLQ sem envio |
-| — (só log `webhook_event_discarded`) | — | Webhook removido durante o processamento (`P2025`/`P2003` ao gravar) | Evento descartado (cascade) |
-| — (só log `webhook_worker_cycle_failed`) | — | Erro inesperado (banco indisponível etc.) | Nada muda; tenta no próximo ciclo; presos são recuperados (8.4) |
+| ID | Código | Onde é gravado | Quando | Efeito |
+|---|---|---|---|---|
+| ERR-09 | `WEBHOOK_DELIVERY_TIMEOUT` | delivery, outbox | Sem resposta em 10 s (`AbortSignal.timeout`, `TimeoutError`) | Retry (5.3) |
+| ERR-10 | `WEBHOOK_DELIVERY_HTTP_ERROR` | delivery, outbox | Resposta não-2xx (`httpStatus` guardado) | Retry |
+| ERR-11 | `WEBHOOK_DELIVERY_NETWORK_ERROR` | delivery, outbox | `fetch` rejeita (DNS, conexão, TLS) | Retry |
+| ERR-12 | `WEBHOOK_MAX_ATTEMPTS_EXCEEDED` | dead letter (`failureCode`); `failureReason` traz o último erro | `nextRetryDelayMs` devolveu `null` | Outbox `FAILED` + DLQ |
+| ERR-13 | `WEBHOOK_PAYLOAD_TOO_LARGE` | outbox, dead letter | Corpo > 64 KB | DLQ sem envio e sem retry |
+| ERR-14 | `WEBHOOK_INACTIVE` | outbox, dead letter | Webhook desativado com evento pendente | DLQ sem envio |
+| ERR-15 | — (só log `webhook_event_discarded`) | — | Webhook removido durante o processamento (`P2025`/`P2003` ao gravar) | Evento descartado (cascade) |
+| ERR-16 | — (só log `webhook_worker_cycle_failed`) | — | Erro inesperado (banco indisponível etc.) | Nada muda; tenta no próximo ciclo; presos são recuperados (8.4) |
 
 ---
 
@@ -1056,29 +1058,29 @@ Caminho de ponta a ponta: `requestId` → (`orderId` + horário) → `webhook_ou
 
 ### 11.1 Arquivos existentes alterados ou reutilizados
 
-| Arquivo | Muda? | O que e como |
-|---|---|---|
-| `src/modules/orders/order.service.ts` | **Sim** | Em `changeStatus`, dentro do `this.prisma.$transaction(async (tx) => …)`, depois de `tx.orderStatusHistory.create` e antes do `findUnique` final: `await publishWebhookEvent(tx, order, from, to);`. O `tx` é o mesmo tipo do alias local `type TxClient = Prisma.TransactionClient` já usado por `debitStock` e `replenishStock`; o publisher declara `Prisma.TransactionClient` direto, para não importar um tipo privado do módulo de orders. `create` e `delete` **não** mudam (seção 3.2) |
-| `src/shared/errors/http-errors.ts` | **Sim** | Novas classes no padrão de `InsufficientStockError`: `WebhookNotFoundError`, `WebhookCustomerNotFoundError`, `WebhookDeadLetterNotFoundError` (estendem `AppError`, nota 1 da seção 7.1), `WebhookDeadLetterAlreadyReplayedError`, `WebhookInactiveError` (estendem `ConflictError`) e `WebhookPayloadTooLargeError` (estende `UnprocessableEntityError`) |
-| `src/shared/errors/index.ts` | **Sim** | Exporta as classes novas |
-| `src/shared/errors/app-error.ts` | Não | Reutilizada como base dos 404 com código próprio |
-| `src/middlewares/error.middleware.ts` | **Não** | Já serializa qualquer `AppError` em `{ error: { code, message, details? } }`, trata `ZodError` e `P2002`/`P2025`. Os erros do módulo são `AppError`, então chegam ao formato certo sem mudança ([09:29] Bruno). A outbox sem FK para `orders` (4.4) evita introduzir um `P2003` que cairia no 500. O worker não passa por aqui (7.2) |
-| `src/middlewares/auth.middleware.ts` | Não | `authenticate` em todas as rotas novas; `requireRole('ADMIN')` no replay ([09:36] Larissa), como em `src/modules/users/user.routes.ts`; `req.user.id` alimenta `replayedById` |
-| `src/middlewares/validate.middleware.ts` | Não | `validate({ params, body, query })` com os schemas de `webhook.schemas.ts` (NOVO) |
-| `src/middlewares/request-logger.middleware.ts` | Não | Fonte do `requestId` para os logs da API (9.3) |
-| `src/routes/index.ts` | **Sim** | `Controllers` ganha `webhooks: WebhookController`. Em `buildApiRouter`: `router.use('/customers/:customerId/webhooks', buildCustomerWebhookRouter(c.webhooks))` **antes** de `router.use('/customers', …)` (o router de customers faz `router.use(authenticate)` em tudo que entra nele), `router.use('/webhooks', buildWebhookRouter(c.webhooks))` e `router.use('/admin/webhooks', buildWebhookAdminRouter(c.webhooks))` |
-| `src/app.ts` | **Sim** | Em `buildControllers`, injeção manual como nos outros módulos: `new WebhookRepository(prisma)` → `new WebhookService(webhookRepository)` → `new WebhookController(webhookService)`; retorno com `webhooks: webhookController`. O `app.use('/api/v1', …)` não muda |
-| `src/shared/logger/index.ts` | **Sim** | Novos `redactPaths` (9.2). O resto fica igual; o worker usa `logger.child` |
-| `src/server.ts` | Não | Modelo para `src/worker.ts` (bootstrap, sinais, `$disconnect`, `bootstrap_failed`) |
-| `src/config/database.ts` | Não | O worker importa `prisma`, que no processo dele é uma instância própria ([09:30] Bruno), com a mesma `DATABASE_URL` |
-| `src/config/env.ts` | Não | O worker herda `loadEnv()`, que **exige `JWT_SECRET`** (mín. 16) e sai com `exit(1)` se faltar, mesmo sem usar JWT. Operacionalmente, o worker roda com o mesmo `.env` da API. Os parâmetros da feature são constantes (`webhook.config.ts`), não variáveis de ambiente |
-| `src/shared/http/response.ts` | Não | `paginated()` nas listagens |
-| `src/modules/orders/order.schemas.ts` | Não | Modelo de `z.nativeEnum(OrderStatus)` e da paginação (`pageSize` máx. 100) |
-| `prisma/schema.prisma` | **Sim** | Enum e quatro models da seção 4.3; campo inverso `webhooks Webhook[]` em `Customer` |
-| `tests/setup.ts` | **Sim** | No `beforeEach`, **antes** de `prisma.customer.deleteMany()`: `webhookDelivery.deleteMany()`, `webhookDeadLetter.deleteMany()`, `webhookOutboxEvent.deleteMany()`, `webhook.deleteMany()` |
-| `tests/helpers/factories.ts` | **Sim** | Helper `createTestWebhook(customerId, overrides)`, no estilo de `createTestCustomer` |
-| `tests/orders.test.ts` | Não | Regressão: os testes atuais de `changeStatus` (por exemplo, "transitions PENDING -> PAID and decrements stock") precisam continuar passando sem webhooks cadastrados |
-| `package.json` | **Sim** | Scripts ([09:11] Larissa): `"worker": "node --env-file=.env dist/worker.js"` (espelha `start`) e `"worker:dev": "tsx watch --env-file=.env src/worker.ts"` (espelha `dev`). Nomes e forma são detalhe proposto. Nenhuma dependência nova |
+| ID | Arquivo | Muda? | O que e como |
+|---|---|---|---|
+| INT-01 | `src/modules/orders/order.service.ts` | **Sim** | Em `changeStatus`, dentro do `this.prisma.$transaction(async (tx) => …)`, depois de `tx.orderStatusHistory.create` e antes do `findUnique` final: `await publishWebhookEvent(tx, order, from, to);`. O `tx` é o mesmo tipo do alias local `type TxClient = Prisma.TransactionClient` já usado por `debitStock` e `replenishStock`; o publisher declara `Prisma.TransactionClient` direto, para não importar um tipo privado do módulo de orders. `create` e `delete` **não** mudam (seção 3.2) |
+| INT-02 | `src/shared/errors/http-errors.ts` | **Sim** | Novas classes no padrão de `InsufficientStockError`: `WebhookNotFoundError`, `WebhookCustomerNotFoundError`, `WebhookDeadLetterNotFoundError` (estendem `AppError`, nota 1 da seção 7.1), `WebhookDeadLetterAlreadyReplayedError`, `WebhookInactiveError` (estendem `ConflictError`) e `WebhookPayloadTooLargeError` (estende `UnprocessableEntityError`) |
+| INT-03 | `src/shared/errors/index.ts` | **Sim** | Exporta as classes novas |
+| INT-04 | `src/shared/errors/app-error.ts` | Não | Reutilizada como base dos 404 com código próprio |
+| INT-05 | `src/middlewares/error.middleware.ts` | **Não** | Já serializa qualquer `AppError` em `{ error: { code, message, details? } }`, trata `ZodError` e `P2002`/`P2025`. Os erros do módulo são `AppError`, então chegam ao formato certo sem mudança ([09:29] Bruno). A outbox sem FK para `orders` (4.4) evita introduzir um `P2003` que cairia no 500. O worker não passa por aqui (7.2) |
+| INT-06 | `src/middlewares/auth.middleware.ts` | Não | `authenticate` em todas as rotas novas; `requireRole('ADMIN')` no replay ([09:36] Larissa), como em `src/modules/users/user.routes.ts`; `req.user.id` alimenta `replayedById` |
+| INT-07 | `src/middlewares/validate.middleware.ts` | Não | `validate({ params, body, query })` com os schemas de `webhook.schemas.ts` (NOVO) |
+| INT-08 | `src/middlewares/request-logger.middleware.ts` | Não | Fonte do `requestId` para os logs da API (9.3) |
+| INT-09 | `src/routes/index.ts` | **Sim** | `Controllers` ganha `webhooks: WebhookController`. Em `buildApiRouter`: `router.use('/customers/:customerId/webhooks', buildCustomerWebhookRouter(c.webhooks))` **antes** de `router.use('/customers', …)` (o router de customers faz `router.use(authenticate)` em tudo que entra nele), `router.use('/webhooks', buildWebhookRouter(c.webhooks))` e `router.use('/admin/webhooks', buildWebhookAdminRouter(c.webhooks))` |
+| INT-10 | `src/app.ts` | **Sim** | Em `buildControllers`, injeção manual como nos outros módulos: `new WebhookRepository(prisma)` → `new WebhookService(webhookRepository)` → `new WebhookController(webhookService)`; retorno com `webhooks: webhookController`. O `app.use('/api/v1', …)` não muda |
+| INT-11 | `src/shared/logger/index.ts` | **Sim** | Novos `redactPaths` (9.2). O resto fica igual; o worker usa `logger.child` |
+| INT-12 | `src/server.ts` | Não | Modelo para `src/worker.ts` (bootstrap, sinais, `$disconnect`, `bootstrap_failed`) |
+| INT-13 | `src/config/database.ts` | Não | O worker importa `prisma`, que no processo dele é uma instância própria ([09:30] Bruno), com a mesma `DATABASE_URL` |
+| INT-14 | `src/config/env.ts` | Não | O worker herda `loadEnv()`, que **exige `JWT_SECRET`** (mín. 16) e sai com `exit(1)` se faltar, mesmo sem usar JWT. Operacionalmente, o worker roda com o mesmo `.env` da API. Os parâmetros da feature são constantes (`webhook.config.ts`), não variáveis de ambiente |
+| INT-15 | `src/shared/http/response.ts` | Não | `paginated()` nas listagens |
+| INT-16 | `src/modules/orders/order.schemas.ts` | Não | Modelo de `z.nativeEnum(OrderStatus)` e da paginação (`pageSize` máx. 100) |
+| INT-17 | `prisma/schema.prisma` | **Sim** | Enum e quatro models da seção 4.3; campo inverso `webhooks Webhook[]` em `Customer` |
+| INT-18 | `tests/setup.ts` | **Sim** | No `beforeEach`, **antes** de `prisma.customer.deleteMany()`: `webhookDelivery.deleteMany()`, `webhookDeadLetter.deleteMany()`, `webhookOutboxEvent.deleteMany()`, `webhook.deleteMany()` |
+| INT-19 | `tests/helpers/factories.ts` | **Sim** | Helper `createTestWebhook(customerId, overrides)`, no estilo de `createTestCustomer` |
+| INT-20 | `tests/orders.test.ts` | Não | Regressão: os testes atuais de `changeStatus` (por exemplo, "transitions PENDING -> PAID and decrements stock") precisam continuar passando sem webhooks cadastrados |
+| INT-21 | `package.json` | **Sim** | Scripts ([09:11] Larissa): `"worker": "node --env-file=.env dist/worker.js"` (espelha `start`) e `"worker:dev": "tsx watch --env-file=.env src/worker.ts"` (espelha `dev`). Nomes e forma são detalhe proposto. Nenhuma dependência nova |
 
 ### 11.2 Arquivos NOVOS
 

@@ -28,9 +28,9 @@ A leitura da tabela (worker, polling) é tratada no ADR-002; o conteúdo da linh
 
 ## Alternativas Consideradas
 
-1. **Disparo HTTP síncrono dentro de `changeStatus`.** Descartada porque um cliente lento travaria as mudanças de status de outros pedidos e porque não há como reverter a mudança de status se o cliente estiver fora ([09:04] Bruno; [09:04] Larissa: "Concordo."; [09:06] Diego: "Síncrono está fora de questão.").
-2. **Redis Streams / Redis Cluster como fila externa.** Levantada por Larissa ("a gente acabaria precisando subir mais infra", [09:07] Larissa) e descartada por Diego: "a gente é um time pequeno. Subir Redis Cluster pra isso é overengineering. Outbox no MySQL existente resolve." ([09:07] Diego).
-3. **Injetar um repository de webhook inteiro no `OrderService`.** Mencionada por Bruno como uma das formas de integrar ([09:41] Bruno) e preterida em favor da função que recebe o `tx`: "Não precisa injetar repository inteiro." ([09:41] Diego).
+1. ALT-1 — **Disparo HTTP síncrono dentro de `changeStatus`.** Descartada porque um cliente lento travaria as mudanças de status de outros pedidos e porque não há como reverter a mudança de status se o cliente estiver fora ([09:04] Bruno; [09:04] Larissa: "Concordo."; [09:06] Diego: "Síncrono está fora de questão.").
+2. ALT-2 — **Redis Streams / Redis Cluster como fila externa.** Levantada por Larissa ("a gente acabaria precisando subir mais infra", [09:07] Larissa) e descartada por Diego: "a gente é um time pequeno. Subir Redis Cluster pra isso é overengineering. Outbox no MySQL existente resolve." ([09:07] Diego).
+3. ALT-3 — **Injetar um repository de webhook inteiro no `OrderService`.** Mencionada por Bruno como uma das formas de integrar ([09:41] Bruno) e preterida em favor da função que recebe o `tx`: "Não precisa injetar repository inteiro." ([09:41] Diego).
 
 ## Consequências
 

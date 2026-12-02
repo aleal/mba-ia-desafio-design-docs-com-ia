@@ -30,8 +30,8 @@ Fica fora desta decisão a exigência de URL `https`, que a própria Sofia class
 
 ## Alternativas Consideradas
 
-1. **Secret global da plataforma, compartilhada por todos os endpoints.** Descartada porque o vazamento de uma secret comprometeria todos os clientes: "Senão se vaza uma, vaza tudo." ([09:21] Sofia).
-2. **Rotação sem período de convivência (troca imediata).** *Não discutida na reunião* como alternativa explícita. O grace period de 24 h foi justificado pela necessidade de o cliente "ter tempo de migrar os sistemas dele" ([09:21] Sofia), o que implicitamente afasta a troca imediata.
+1. ALT-1 — **Secret global da plataforma, compartilhada por todos os endpoints.** Descartada porque o vazamento de uma secret comprometeria todos os clientes: "Senão se vaza uma, vaza tudo." ([09:21] Sofia).
+2. ALT-2 — **Rotação sem período de convivência (troca imediata).** *Não discutida na reunião* como alternativa explícita. O grace period de 24 h foi justificado pela necessidade de o cliente "ter tempo de migrar os sistemas dele" ([09:21] Sofia), o que implicitamente afasta a troca imediata.
 
 ## Consequências
 

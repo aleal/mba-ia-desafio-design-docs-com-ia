@@ -25,19 +25,19 @@ O ponto natural de disparo seria `OrderService.changeStatus` (`src/modules/order
 
 ## 4. Proposta técnica
 
-**Captura atômica do evento.** Dentro da transação de `changeStatus`, `publishWebhookEvent(tx, order, fromStatus, toStatus)` grava o evento numa outbox no MySQL existente. Se a inserção falhar, o status sofre rollback junto. → [ADR-001](adrs/ADR-001-outbox-no-mysql.md)
+PROP-01 — **Captura atômica do evento.** Dentro da transação de `changeStatus`, `publishWebhookEvent(tx, order, fromStatus, toStatus)` grava o evento numa outbox no MySQL existente. Se a inserção falhar, o status sofre rollback junto. → [ADR-001](adrs/ADR-001-outbox-no-mysql.md)
 
-**O que é gravado.** Payload renderizado como snapshot e filtro por status aplicados na inserção; se nenhum webhook do customer quer o status, nada é gravado. → [ADR-007](adrs/ADR-007-snapshot-do-payload-e-filtro-na-insercao.md)
+PROP-02 — **O que é gravado.** Payload renderizado como snapshot e filtro por status aplicados na inserção; se nenhum webhook do customer quer o status, nada é gravado. → [ADR-007](adrs/ADR-007-snapshot-do-payload-e-filtro-na-insercao.md)
 
-**Entrega.** Um único worker em processo separado (`src/worker.ts`, PrismaClient próprio) lê pendentes a cada 2 s e faz o POST com timeout de 10 s. Ordering só por `order_id` e só com um worker, como limitação conhecida. → [ADR-002](adrs/ADR-002-worker-em-processo-separado-com-polling.md)
+PROP-03 — **Entrega.** Um único worker em processo separado (`src/worker.ts`, PrismaClient próprio) lê pendentes a cada 2 s e faz o POST com timeout de 10 s. Ordering só por `order_id` e só com um worker, como limitação conhecida. → [ADR-002](adrs/ADR-002-worker-em-processo-separado-com-polling.md)
 
-**Falhas.** Backoff exponencial 1m/5m/30m/2h/12h; esgotadas as tentativas, o evento vai para uma tabela de dead letter, com replay admin de volta à outbox. → [ADR-003](adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md)
+PROP-04 — **Falhas.** Backoff exponencial 1m/5m/30m/2h/12h; esgotadas as tentativas, o evento vai para uma tabela de dead letter, com replay admin de volta à outbox. → [ADR-003](adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md)
 
-**Autenticidade.** HMAC-SHA256 do corpo em `X-Signature`, secret por endpoint, rotação com 24 h de validade da antiga; URL obrigatoriamente HTTPS. → [ADR-004](adrs/ADR-004-hmac-sha256-com-secret-por-endpoint.md)
+PROP-05 — **Autenticidade.** HMAC-SHA256 do corpo em `X-Signature`, secret por endpoint, rotação com 24 h de validade da antiga; URL obrigatoriamente HTTPS. → [ADR-004](adrs/ADR-004-hmac-sha256-com-secret-por-endpoint.md)
 
-**Semântica de entrega.** At-least-once; o cliente deduplica pelo `X-Event-Id` (UUID). → [ADR-005](adrs/ADR-005-entrega-at-least-once-com-x-event-id.md)
+PROP-06 — **Semântica de entrega.** At-least-once; o cliente deduplica pelo `X-Event-Id` (UUID). → [ADR-005](adrs/ADR-005-entrega-at-least-once-com-x-event-id.md)
 
-**Organização do código.** Módulo `src/modules/webhooks` no padrão atual, reusando `AppError`, middleware de erro, Zod, Pino e `requireRole`, com prefixo `WEBHOOK_`. → [ADR-006](adrs/ADR-006-reuso-dos-padroes-existentes-do-projeto.md)
+PROP-07 — **Organização do código.** Módulo `src/modules/webhooks` no padrão atual, reusando `AppError`, middleware de erro, Zod, Pino e `requireRole`, com prefixo `WEBHOOK_`. → [ADR-006](adrs/ADR-006-reuso-dos-padroes-existentes-do-projeto.md)
 
 Haverá CRUD de configuração, histórico de entregas e replay de DLQ (ADMIN); contratos, modelo de dados e algoritmo do worker ficam no [FDD](FDD.md).
 
@@ -63,18 +63,18 @@ flowchart LR
 
 ## 5. Alternativas consideradas
 
-| Alternativa | Quem propôs/levantou | Trade-off / motivo do descarte |
-|---|---|---|
-| Disparo HTTP síncrono no `changeStatus` | Larissa, como primeira opção ([09:03] Larissa) | Cliente lento trava mudanças de status de outros pedidos; não dá para desfazer o status ([09:04] Bruno; [09:06] Diego) |
-| Redis Streams / infra de fila nova | Larissa ([09:07] Larissa) | Infra nova para um time pequeno: "overengineering" ([09:07] Diego) |
-| Trigger do banco / LISTEN-NOTIFY para reatividade | Bruno ([09:09] Bruno) | MySQL não tem LISTEN/NOTIFY e trigger não avisa processo externo; polling de 2 s já atende ([09:09] Diego) |
-| Múltiplos workers em paralelo agora | Diego, ao explicar o ordering ([09:12] Diego); Bruno perguntou sobre escalar ([09:13] Bruno) | Perde o ordering por pedido; "problema do futuro" ([09:12]–[09:13] Diego) |
-| Retry indefinido | Citado por Diego como posição de terceiros ([09:15] Diego) | O evento pode "ficar pendurado pra sempre se o cliente sumiu" ([09:15] Diego) |
-| 3 tentativas | Bruno ([09:16] Bruno) | Não cobre indisponibilidades reais, já houve uma de 2 h ([09:16] Diego) |
-| DLQ como status na própria outbox | Larissa, como opção ([09:17] Larissa) | Tabela separada deixa a outbox "mais limpa" e guarda evidência para reprocessar ([09:18] Diego) |
-| Secret global da plataforma | Descartada por Sofia ([09:21] Sofia) | "Senão se vaza uma, vaza tudo." ([09:21] Sofia) |
-| Exactly-once | Descartado por Diego ([09:25] Diego) | "exigiria coordenação dos dois lados e fica muito mais complexo" ([09:25] Diego) |
-| Renderizar o payload no envio | Bruno, como pergunta ([09:51] Bruno) | O evento não refletiria o estado do momento da mudança ([09:52] Larissa) |
+| ID | Alternativa | Quem propôs/levantou | Trade-off / motivo do descarte |
+|---|---|---|---|
+| ALT-01 | Disparo HTTP síncrono no `changeStatus` | Larissa, como primeira opção ([09:03] Larissa) | Cliente lento trava mudanças de status de outros pedidos; não dá para desfazer o status ([09:04] Bruno; [09:06] Diego) |
+| ALT-02 | Redis Streams / infra de fila nova | Larissa ([09:07] Larissa) | Infra nova para um time pequeno: "overengineering" ([09:07] Diego) |
+| ALT-03 | Trigger do banco / LISTEN-NOTIFY para reatividade | Bruno ([09:09] Bruno) | MySQL não tem LISTEN/NOTIFY e trigger não avisa processo externo; polling de 2 s já atende ([09:09] Diego) |
+| ALT-04 | Múltiplos workers em paralelo agora | Diego, ao explicar o ordering ([09:12] Diego); Bruno perguntou sobre escalar ([09:13] Bruno) | Perde o ordering por pedido; "problema do futuro" ([09:12]–[09:13] Diego) |
+| ALT-05 | Retry indefinido | Citado por Diego como posição de terceiros ([09:15] Diego) | O evento pode "ficar pendurado pra sempre se o cliente sumiu" ([09:15] Diego) |
+| ALT-06 | 3 tentativas | Bruno ([09:16] Bruno) | Não cobre indisponibilidades reais, já houve uma de 2 h ([09:16] Diego) |
+| ALT-07 | DLQ como status na própria outbox | Larissa, como opção ([09:17] Larissa) | Tabela separada deixa a outbox "mais limpa" e guarda evidência para reprocessar ([09:18] Diego) |
+| ALT-08 | Secret global da plataforma | Descartada por Sofia ([09:21] Sofia) | "Senão se vaza uma, vaza tudo." ([09:21] Sofia) |
+| ALT-09 | Exactly-once | Descartado por Diego ([09:25] Diego) | "exigiria coordenação dos dois lados e fica muito mais complexo" ([09:25] Diego) |
+| ALT-10 | Renderizar o payload no envio | Bruno, como pergunta ([09:51] Bruno) | O evento não refletiria o estado do momento da mudança ([09:52] Larissa) |
 
 ## 6. Questões em aberto
 
@@ -102,13 +102,13 @@ Este RFC não propõe mudanças no código existente para Q5 e Q6. São pontos p
 
 Probabilidade e impacto são estimativas deste RFC; a coluna "Origem" aponta de onde cada risco vem.
 
-| Risco | Origem | Prob. | Impacto | Mitigação |
-|---|---|---|---|---|
-| Cliente lento segura o worker único (até 10 s por chamada), repetindo o problema que descartou o síncrono | [09:04] Bruno; [09:12], [09:42] Diego | Média | Alto (ameaça os < 10 s) | Medir latência fim a fim; escalar é futuro previsto ([09:13] Diego) |
-| Cliente recebe o mesmo evento duas vezes | [09:24] Diego | Alta | Médio | `X-Event-Id` e documentação no portal ([09:26] Marcos) |
-| Retry ou replay entregam fora de ordem um evento antigo do mesmo pedido | Limitação de ordering em [09:13] Larissa, combinada com o retry de [09:15] Diego | Média | Médio | Limitação documentada; `from_status`/`to_status` permitem ao cliente detectar |
-| Vazamento de secret | [09:22] Diego | Média | Alto | Secret por endpoint, rotação com 24 h, revisão da Sofia (Q4) |
-| Prazo: Atlas ameaça migrar para um concorrente | [09:00], [09:45] Marcos | Média | Alto | Três sprints, com a revisão de segurança incluída ([09:47] Larissa) |
+| ID | Risco | Origem | Prob. | Impacto | Mitigação |
+|---|---|---|---|---|---|
+| RISCO-01 | Cliente lento segura o worker único (até 10 s por chamada), repetindo o problema que descartou o síncrono | [09:04] Bruno; [09:12], [09:42] Diego | Média | Alto (ameaça os < 10 s) | Medir latência fim a fim; escalar é futuro previsto ([09:13] Diego) |
+| RISCO-02 | Cliente recebe o mesmo evento duas vezes | [09:24] Diego | Alta | Médio | `X-Event-Id` e documentação no portal ([09:26] Marcos) |
+| RISCO-03 | Retry ou replay entregam fora de ordem um evento antigo do mesmo pedido | Limitação de ordering em [09:13] Larissa, combinada com o retry de [09:15] Diego | Média | Médio | Limitação documentada; `from_status`/`to_status` permitem ao cliente detectar |
+| RISCO-04 | Vazamento de secret | [09:22] Diego | Média | Alto | Secret por endpoint, rotação com 24 h, revisão da Sofia (Q4) |
+| RISCO-05 | Prazo: Atlas ameaça migrar para um concorrente | [09:00], [09:45] Marcos | Média | Alto | Três sprints, com a revisão de segurança incluída ([09:47] Larissa) |
 
 Fora de escopo desta proposta: e-mail de alerta ao cliente (próxima fase, [09:37] Larissa), dashboard ([09:40] Larissa), arquivamento das linhas entregues ([09:08] Diego) e múltiplos workers ([09:13] Diego).
 

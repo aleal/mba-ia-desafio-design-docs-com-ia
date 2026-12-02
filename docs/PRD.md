@@ -100,18 +100,18 @@ As consultas de medição citadas (M1–M6) e o log `webhook_outbox_backlog` est
 
 ### 5.2 Fora de escopo
 
-| Item | Situação | Origem |
-|---|---|---|
-| E-mail de alerta ao cliente quando o webhook falha repetidamente | Próxima fase, "depois que a gente medir o impacto" | [09:37] Marcos; [09:37] Larissa; [09:38] Marcos |
-| Dashboard visual para o cliente ver seus webhooks | Fora de escopo: "Só endpoints. Painel é projeto separado do time de frontend." | [09:39] Marcos; [09:40] Larissa |
-| Rate limiting de saída | Não será implementado agora: "observar e decidir depois" (questão Q1 do RFC) | [09:38] Diego; [09:39] Diego; [09:39] Larissa |
-| Arquivamento das linhas já entregues (~30 dias) | Fora do escopo desta feature | [09:08] Diego |
-| Múltiplos workers / escala horizontal | Futuro: "isso é problema do futuro, não agora" | [09:13] Diego |
-| Garantia exactly-once | Descartada; a garantia é at-least-once | [09:25] Diego |
-| Webhooks de entrada (cliente → plataforma) | Excluído: "Só saindo da gente pra eles." | [09:02] Marcos |
-| Evento na **criação** do pedido | Não discutido. A reunião só tratou da mudança de status em `changeStatus`; criação não gera notificação (ver [FDD 3.2](FDD.md#32-exclusões)) | [09:40] Bruno |
-| Garantia de ordem global entre pedidos | Não garantida; os clientes "nunca pediram" | [09:13] Larissa; [09:14] Marcos |
-| Itens do pedido na notificação | Excluídos; quem quiser detalhes consulta o pedido depois | [09:43] Diego |
+| ID | Item | Situação | Origem |
+|---|---|---|---|
+| OUT-01 | E-mail de alerta ao cliente quando o webhook falha repetidamente | Próxima fase, "depois que a gente medir o impacto" | [09:37] Marcos; [09:37] Larissa; [09:38] Marcos |
+| OUT-02 | Dashboard visual para o cliente ver seus webhooks | Fora de escopo: "Só endpoints. Painel é projeto separado do time de frontend." | [09:39] Marcos; [09:40] Larissa |
+| OUT-03 | Rate limiting de saída | Não será implementado agora: "observar e decidir depois" (questão Q1 do RFC) | [09:38] Diego; [09:39] Diego; [09:39] Larissa |
+| OUT-04 | Arquivamento das linhas já entregues (~30 dias) | Fora do escopo desta feature | [09:08] Diego |
+| OUT-05 | Múltiplos workers / escala horizontal | Futuro: "isso é problema do futuro, não agora" | [09:13] Diego |
+| OUT-06 | Garantia exactly-once | Descartada; a garantia é at-least-once | [09:25] Diego |
+| OUT-07 | Webhooks de entrada (cliente → plataforma) | Excluído: "Só saindo da gente pra eles." | [09:02] Marcos |
+| OUT-08 | Evento na **criação** do pedido | Não discutido. A reunião só tratou da mudança de status em `changeStatus`; criação não gera notificação (ver [FDD 3.2](FDD.md#32-exclusões)) | [09:40] Bruno |
+| OUT-09 | Garantia de ordem global entre pedidos | Não garantida; os clientes "nunca pediram" | [09:13] Larissa; [09:14] Marcos |
+| OUT-10 | Itens do pedido na notificação | Excluídos; quem quiser detalhes consulta o pedido depois | [09:43] Diego |
 
 ---
 
@@ -162,15 +162,15 @@ As consultas de medição citadas (M1–M6) e o log `webhook_outbox_backlog` est
 
 ## 8. Decisões e trade-offs principais
 
-| Decisão | Trade-off aceito | ADR |
-|---|---|---|
-| Registrar o evento numa outbox no MySQL, na mesma transação da mudança de status | Uma falha ao registrar o evento passa a desfazer a mudança de status | [ADR-001](adrs/ADR-001-outbox-no-mysql.md) |
-| Worker único, em processo separado, verificando a cada 2 s | Até 2 s de atraso de detecção; um cliente lento pode atrasar os demais; não escala horizontalmente sem perder a ordem | [ADR-002](adrs/ADR-002-worker-em-processo-separado-com-polling.md) |
-| Retentativas com backoff e dead letter com replay manual | Cliente fora por mais de ~15 h depende de ação de um ADMIN | [ADR-003](adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md) |
-| Assinatura HMAC-SHA256 com secret por webhook e rotação de 24 h | A plataforma precisa guardar a secret de forma recuperável; o cliente precisa implementar a verificação | [ADR-004](adrs/ADR-004-hmac-sha256-com-secret-por-endpoint.md) |
-| Entrega at-least-once com identificador de evento | A deduplicação fica com o cliente | [ADR-005](adrs/ADR-005-entrega-at-least-once-com-x-event-id.md) |
-| Reuso dos padrões existentes do projeto | Herda também as lacunas atuais de autorização (seção 10) | [ADR-006](adrs/ADR-006-reuso-dos-padroes-existentes-do-projeto.md) |
-| Conteúdo da notificação congelado no momento da mudança e filtro por status aplicado no registro | Mudar o filtro não afeta eventos já registrados; a notificação não reflete alterações posteriores do pedido | [ADR-007](adrs/ADR-007-snapshot-do-payload-e-filtro-na-insercao.md) |
+| ID | Decisão | Trade-off aceito | ADR |
+|---|---|---|---|
+| DEC-01 | Registrar o evento numa outbox no MySQL, na mesma transação da mudança de status | Uma falha ao registrar o evento passa a desfazer a mudança de status | [ADR-001](adrs/ADR-001-outbox-no-mysql.md) |
+| DEC-02 | Worker único, em processo separado, verificando a cada 2 s | Até 2 s de atraso de detecção; um cliente lento pode atrasar os demais; não escala horizontalmente sem perder a ordem | [ADR-002](adrs/ADR-002-worker-em-processo-separado-com-polling.md) |
+| DEC-03 | Retentativas com backoff e dead letter com replay manual | Cliente fora por mais de ~15 h depende de ação de um ADMIN | [ADR-003](adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md) |
+| DEC-04 | Assinatura HMAC-SHA256 com secret por webhook e rotação de 24 h | A plataforma precisa guardar a secret de forma recuperável; o cliente precisa implementar a verificação | [ADR-004](adrs/ADR-004-hmac-sha256-com-secret-por-endpoint.md) |
+| DEC-05 | Entrega at-least-once com identificador de evento | A deduplicação fica com o cliente | [ADR-005](adrs/ADR-005-entrega-at-least-once-com-x-event-id.md) |
+| DEC-06 | Reuso dos padrões existentes do projeto | Herda também as lacunas atuais de autorização (seção 10) | [ADR-006](adrs/ADR-006-reuso-dos-padroes-existentes-do-projeto.md) |
+| DEC-07 | Conteúdo da notificação congelado no momento da mudança e filtro por status aplicado no registro | Mudar o filtro não afeta eventos já registrados; a notificação não reflete alterações posteriores do pedido | [ADR-007](adrs/ADR-007-snapshot-do-payload-e-filtro-na-insercao.md) |
 
 ---
 

@@ -19,8 +19,8 @@
 
 ## Alternativas Consideradas
 
-1. **Guardar só o `order_id` e renderizar o payload na hora do envio.** Levantada por Bruno ([09:51] Bruno) e preterida porque o evento deixaria de refletir o estado do pedido no momento da mudança: "Senão tem caso esquisito." ([09:52] Larissa).
-2. **Filtrar na hora do envio** (inserir sempre e descartar no worker). Levantada por Diego como pergunta ([09:34] Diego) e preterida em favor da inserção, para economizar linhas na tabela ([09:34] Bruno).
+1. ALT-1 — **Guardar só o `order_id` e renderizar o payload na hora do envio.** Levantada por Bruno ([09:51] Bruno) e preterida porque o evento deixaria de refletir o estado do pedido no momento da mudança: "Senão tem caso esquisito." ([09:52] Larissa).
+2. ALT-2 — **Filtrar na hora do envio** (inserir sempre e descartar no worker). Levantada por Diego como pergunta ([09:34] Diego) e preterida em favor da inserção, para economizar linhas na tabela ([09:34] Bruno).
 
 ## Consequências
 

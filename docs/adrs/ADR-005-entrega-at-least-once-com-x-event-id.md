@@ -26,7 +26,7 @@ No código, a biblioteca `uuid` (11.0.3) já é dependência em `package.json` e
 
 ## Alternativas Consideradas
 
-1. **Exactly-once.** Descartada porque "exigiria coordenação dos dois lados e fica muito mais complexo. At-least-once com event_id resolve 99% dos casos." ([09:25] Diego).
+1. ALT-1 — **Exactly-once.** Descartada porque "exigiria coordenação dos dois lados e fica muito mais complexo. At-least-once com event_id resolve 99% dos casos." ([09:25] Diego).
 
 ## Consequências
 
