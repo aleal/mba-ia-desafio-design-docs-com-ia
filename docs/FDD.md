@@ -1071,7 +1071,7 @@ Caminho de ponta a ponta: `requestId` → (`orderId` + horário) → `webhook_ou
 | INT-09 | `src/routes/index.ts` | **Sim** | `Controllers` ganha `webhooks: WebhookController`. Em `buildApiRouter`: `router.use('/customers/:customerId/webhooks', buildCustomerWebhookRouter(c.webhooks))` **antes** de `router.use('/customers', …)` (o router de customers faz `router.use(authenticate)` em tudo que entra nele), `router.use('/webhooks', buildWebhookRouter(c.webhooks))` e `router.use('/admin/webhooks', buildWebhookAdminRouter(c.webhooks))` |
 | INT-10 | `src/app.ts` | **Sim** | Em `buildControllers`, injeção manual como nos outros módulos: `new WebhookRepository(prisma)` → `new WebhookService(webhookRepository)` → `new WebhookController(webhookService)`; retorno com `webhooks: webhookController`. O `app.use('/api/v1', …)` não muda |
 | INT-11 | `src/shared/logger/index.ts` | **Sim** | Novos `redactPaths` (9.2). O resto fica igual; o worker usa `logger.child` |
-| INT-12 | `src/server.ts` | Não | Modelo para `src/worker.ts` (bootstrap, sinais, `$disconnect`, `bootstrap_failed`) |
+| INT-12 | `src/server.ts` | Não | Modelo para `src/worker.ts` (NOVO) (bootstrap, sinais, `$disconnect`, `bootstrap_failed`) |
 | INT-13 | `src/config/database.ts` | Não | O worker importa `prisma`, que no processo dele é uma instância própria ([09:30] Bruno), com a mesma `DATABASE_URL` |
 | INT-14 | `src/config/env.ts` | Não | O worker herda `loadEnv()`, que **exige `JWT_SECRET`** (mín. 16) e sai com `exit(1)` se faltar, mesmo sem usar JWT. Operacionalmente, o worker roda com o mesmo `.env` da API. Os parâmetros da feature são constantes (`webhook.config.ts`), não variáveis de ambiente |
 | INT-15 | `src/shared/http/response.ts` | Não | `paginated()` nas listagens |
@@ -1080,7 +1080,7 @@ Caminho de ponta a ponta: `requestId` → (`orderId` + horário) → `webhook_ou
 | INT-18 | `tests/setup.ts` | **Sim** | No `beforeEach`, **antes** de `prisma.customer.deleteMany()`: `webhookDelivery.deleteMany()`, `webhookDeadLetter.deleteMany()`, `webhookOutboxEvent.deleteMany()`, `webhook.deleteMany()` |
 | INT-19 | `tests/helpers/factories.ts` | **Sim** | Helper `createTestWebhook(customerId, overrides)`, no estilo de `createTestCustomer` |
 | INT-20 | `tests/orders.test.ts` | Não | Regressão: os testes atuais de `changeStatus` (por exemplo, "transitions PENDING -> PAID and decrements stock") precisam continuar passando sem webhooks cadastrados |
-| INT-21 | `package.json` | **Sim** | Scripts ([09:11] Larissa): `"worker": "node --env-file=.env dist/worker.js"` (espelha `start`) e `"worker:dev": "tsx watch --env-file=.env src/worker.ts"` (espelha `dev`). Nomes e forma são detalhe proposto. Nenhuma dependência nova |
+| INT-21 | `package.json` | **Sim** | Scripts ([09:11] Larissa): `"worker": "node --env-file=.env dist/worker.js"` (espelha `start`) e `"worker:dev": "tsx watch --env-file=.env src/worker.ts"` (espelha `dev`; `src/worker.ts` é NOVO). Nomes e forma são detalhe proposto. Nenhuma dependência nova |
 
 ### 11.2 Arquivos NOVOS
 

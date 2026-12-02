@@ -29,7 +29,7 @@ PROP-01 — **Captura atômica do evento.** Dentro da transação de `changeStat
 
 PROP-02 — **O que é gravado.** Payload renderizado como snapshot e filtro por status aplicados na inserção; se nenhum webhook do customer quer o status, nada é gravado. → [ADR-007](adrs/ADR-007-snapshot-do-payload-e-filtro-na-insercao.md)
 
-PROP-03 — **Entrega.** Um único worker em processo separado (`src/worker.ts`, PrismaClient próprio) lê pendentes a cada 2 s e faz o POST com timeout de 10 s. Ordering só por `order_id` e só com um worker, como limitação conhecida. → [ADR-002](adrs/ADR-002-worker-em-processo-separado-com-polling.md)
+PROP-03 — **Entrega.** Um único worker em processo separado (`src/worker.ts`, novo, com PrismaClient próprio) lê pendentes a cada 2 s e faz o POST com timeout de 10 s. Ordering só por `order_id` e só com um worker, como limitação conhecida. → [ADR-002](adrs/ADR-002-worker-em-processo-separado-com-polling.md)
 
 PROP-04 — **Falhas.** Backoff exponencial 1m/5m/30m/2h/12h; esgotadas as tentativas, o evento vai para uma tabela de dead letter, com replay admin de volta à outbox. → [ADR-003](adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md)
 
@@ -37,7 +37,7 @@ PROP-05 — **Autenticidade.** HMAC-SHA256 do corpo em `X-Signature`, secret por
 
 PROP-06 — **Semântica de entrega.** At-least-once; o cliente deduplica pelo `X-Event-Id` (UUID). → [ADR-005](adrs/ADR-005-entrega-at-least-once-com-x-event-id.md)
 
-PROP-07 — **Organização do código.** Módulo `src/modules/webhooks` no padrão atual, reusando `AppError`, middleware de erro, Zod, Pino e `requireRole`, com prefixo `WEBHOOK_`. → [ADR-006](adrs/ADR-006-reuso-dos-padroes-existentes-do-projeto.md)
+PROP-07 — **Organização do código.** Módulo novo `src/modules/webhooks` no padrão atual, reusando `AppError`, middleware de erro, Zod, Pino e `requireRole`, com prefixo `WEBHOOK_`. → [ADR-006](adrs/ADR-006-reuso-dos-padroes-existentes-do-projeto.md)
 
 Haverá CRUD de configuração, histórico de entregas e replay de DLQ (ADMIN); contratos, modelo de dados e algoritmo do worker ficam no [FDD](FDD.md).
 
@@ -50,7 +50,7 @@ flowchart LR
         ADM["Replay DLQ<br/>(role ADMIN)"] -- "volta a pendente" --> OB
         CFG[CRUD de webhooks /<br/>histórico de entregas] --> WC[(configuração<br/>de webhooks)]
     end
-    subgraph WK["Processo do worker (src/worker.ts)"]
+    subgraph WK["Processo do worker (src/worker.ts, novo)"]
         W["Polling a cada 2 s"]
     end
     OB --> W
